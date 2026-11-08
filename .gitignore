@@ -46,3 +46,6 @@ tray_icon_test.png
 
 # 依赖快照(开发环境用, 不是运行时依赖)
 requirements_backup.txt
+
+# 美居 App UI 规范参考(32MB, 仅本地留存, 不入库)
+midea_ui_spec.pdf

@@ -1,6 +1,8 @@
 # midea-tray
 
-Windows 托盘里的美的空调控制器。局域网直连，不经过云端，界面按「美的美居」App 复刻。
+Windows 托盘里的美的空调控制器。不用 Home Assistant、不用云端、不用额外硬件——局域网直连，界面按「美的美居」App 复刻。
+
+**English:** A Windows system-tray app for controlling Midea air conditioners over the local LAN — no Home Assistant, no cloud, no extra hardware. Built with Python / PySide6 (QML) on the M-Smart protocol (msmart-ng); the UI mirrors the official 美的美居 (Midea Meiju) app.
 
 官方 App 每次开空调要点四五下、看广告、还得联网。这个项目把它压成：点托盘图标 → 拖一下温度 → 完事。
 
