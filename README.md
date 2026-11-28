@@ -1,39 +1,43 @@
-# midea-tray
+# Midea Tray
 
-Windows 托盘里的美的空调控制器。不用 Home Assistant、不用云端、不用额外硬件——局域网直连，界面按「美的美居」App 复刻。
+![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6?logo=windows&logoColor=white)
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**English:** A Windows system-tray app for controlling Midea air conditioners over the local LAN — no Home Assistant, no cloud, no extra hardware. Built with Python / PySide6 (QML) on the M-Smart protocol (msmart-ng); the UI mirrors the official 美的美居 (Midea Meiju) app.
+[English](#english) · 简体中文
 
-官方 App 每次开空调要点四五下、看广告、还得联网。这个项目把它压成：点托盘图标 → 拖一下温度 → 完事。
+**美的空调 Windows 托盘控制器：局域网直连，无需 Home Assistant，界面参考「美的美居」App。**
 
-| 开机 | 关机 |
+点托盘图标 → 拖动温度 → 完成。无需每次打开 App 等待加载，日常控制不依赖云端。
+
+> **关于“无需云端”**：V3 设备首次配置时需要联网获取一次 token/key；配置完成后，日常状态查询与控制走本地局域网。
+
+## 界面预览
+
+| 开机状态 | 关机状态 |
 |---|---|
-| ![on](ui_on.png) | ![off](ui_off.png) |
+| ![Midea Tray 开机控制面板](docs/images/ui_on.png) | ![Midea Tray 关机控制面板](docs/images/ui_off.png) |
 
 ## 功能
 
-- **托盘常驻**：图标直接显示设定温度（开机）或室温（关机），鼠标悬停看详细状态
-- **完整控制面板**：温度滑条、模式、风速、开关机
-- **功能图标**：防直吹、上下扫风、左右扫风、出风方向、强冷、省电、电辅热、智控温
-- **出风方向**：五档上下 + 五档左右，跟 App 一致
-- **设备设置**：屏显、声音、干燥防霉、智能光感
-- **今日用电**：从设备读取当日累计电量
-- **关机态置灰**：整页降到 30% 透明度，电源键保持清晰（绿色）
-- **指令失败提示**：面板底部弹出中文原因，3 秒自动消失
+- **托盘常驻**：图标显示设定温度（开机）或室内温度（关机），悬停查看详细状态
+- **基础控制**：开关机、温度滑条、五种运行模式、风速调节
+- **扫风与风向**：上下/左右扫风，五档上下出风方向 + 五档左右出风方向
+- **常用功能**：防直吹、强冷、省电、电辅热（仅制热模式）
+- **设备设置**：屏显、提示音、干燥防霉
+- **今日用电**：根据设备累计电量与当日基线计算，基线保存在本地
+- **状态反馈**：关机时面板置灰，指令失败时显示中文原因并在 3 秒后自动消失
+- **自动重连**：空调 IP 变化后，在已知网段中重新发现设备
 
-## 原理
+## 快速开始
 
-美的空调在局域网里跑一套私有协议（M-Smart），TCP 6444 控制、UDP 6445 发现，载荷用 AES 加密，V3 设备还需要从云端换一次 token/key。
+### 环境要求
 
-协议层用 [msmart-ng](https://github.com/mill1000/midea-msmart)，本项目在它之上做了三件事：
+- Windows 10 / 11
+- Python 3.10 或更高版本
+- 已绑定「美的美居」的美的空调，电脑与空调可通过局域网通信
 
-1. **补齐了库里没实现的扩展字段**。设备会回属性 `0x007E`（55 字节的镜像全量状态），msmart-ng 的枚举表里没有，直接丢弃。这里解出了干燥防霉、智控温、智能光感的标志位——这些功能在标准协议帧里根本不存在，官方 App 是走云端的。
-2. **修正了 SetState 帧的扩展位**。所有控制指令都必须带上扩展功能位，否则设备会把对应功能当成"关闭"。早期版本点「声音」会导致干燥防霉被意外关掉，就是这个原因。
-3. **多网段自动重连**。空调的 Wi-Fi 会在光猫和主路由之间漂移（实测从 192.168.1.x 跳到 192.168.110.x），程序会扫描已知网段重新定位设备。
-
-## 安装
-
-要求 Windows 10/11 + Python 3.10 以上。
+### 1. 下载并安装依赖
 
 ```bat
 git clone https://github.com/LLLLOOK/midea-tray.git
@@ -41,15 +45,18 @@ cd midea-tray
 install.bat
 ```
 
-## 首次配置
+### 2. 首次配置
 
 ```bat
 setup.bat
 ```
 
-按提示输入美的美居账号密码，脚本会向云端换取这台设备的 `token` / `key`，写入 `ac_config.json`。**只需要做一次**，之后完全本地运行。
+脚本会发现空调；V3 设备需要输入美的美居账号密码，以换取设备的 `token` / `key`。密码输入时不回显，也不会写入配置文件。
 
-拿到的配置长这样：
+配置保存在本地 `ac_config.json`，之后启动无需再次登录。
+
+<details>
+<summary>配置文件示例与安全说明</summary>
 
 ```json
 {
@@ -62,52 +69,89 @@ setup.bat
 }
 ```
 
-> `ac_config.json` 已经在 `.gitignore` 里，**不要提交**——它等同于空调的钥匙。
+`ac_config.json` 已加入 `.gitignore`。**不要提交或公开该文件**，其中的 token/key 相当于设备控制凭据。
 
-配好后双击 `run.bat` 启动，托盘会出现温度图标，左键点开面板。
+</details>
 
-## 已知限制
+### 3. 启动
 
-- **只支持空调**（设备类型 `0xAC`），不支持风扇、热水器等其他 M-Smart 设备
-- **只支持单台**，多设备需要改 state 结构
-- **云功能做不了**：定时、电量统计（历史）、智清洁记录这些走云端接口，局域网协议里没有
-- **智控温 / 智能光感**：设备会忽略局域网下发的对应位，App 走的是云端通道。界面里这两项是禁用态
-- **电辅热**仅制热模式可用
-- 空调 IP 变化后首次连接会慢几秒（在扫网段找它）
+双击 `run.bat`。托盘出现温度图标后，左键单击即可打开控制面板。
+
+## 已验证范围与限制
+
+- **真机验证型号**：美的神机二代 `KFR-35G/N8HE1II`，V3 协议，美的美居国服账号；其他型号和地区账号尚未验证
+- **设备范围**：仅支持空调（设备类型 `0xAC`），当前仅支持单台设备
+- **智控温 / 智能光感**：真机测试中下发的局域网控制位被设备忽略，因此界面仅保留禁用状态，不作为已支持功能
+- **云端功能**：定时、历史电量、智清洁记录等未接入
+- **电辅热**：仅制热模式可用
+- **IP 变化**：重新扫描已知网段时，首次连接可能延迟数秒
+
+如果你的设备表现不同，欢迎在 [Issues](https://github.com/LLLLOOK/midea-tray/issues) 提供型号、协议版本和已脱敏日志；请勿上传 `ac_config.json`。
+
+## 技术原理
+
+美的空调使用 M-Smart 局域网协议：TCP 6444 用于控制，UDP 6445 用于发现，载荷采用 AES 加密；V3 设备还需 token/key 完成认证。
+
+协议层基于 [msmart-ng](https://github.com/mill1000/midea-msmart)，本项目主要补充：
+
+1. **扩展状态位**：解析标准状态帧中的干燥防霉、智控温和智能光感状态位；其中仅干燥防霉经过真机读写验证
+2. **保留扩展功能位**：下发控制指令时保留相关位，避免调整其他设置时意外关闭干燥防霉
+3. **多网段重连**：在已知网段中重新定位 IP 已变化的设备
 
 ## 目录结构
 
-```
-midea_tray.py      主程序：托盘、轮询、协议扩展
-pyside_panel.py    Qt 桥接层：把 Controller 状态暴露给 QML
-panel.qml          界面（Qt Quick，871 行）
-get_token.py       国服账号换 token
-install.bat        建 venv + 装依赖
-setup.bat          取 token
-run.bat            启动
-icons/             图标资源（SVG 源 + PNG 成品）
-fonts/             HarmonyOS Sans SC（子集化，见下）
-test_pyside_panel.py  离屏渲染测试，不连真机
+```text
+midea_tray.py         主程序：托盘、轮询、协议扩展
+pyside_panel.py       Qt 桥接层：向 QML 暴露控制状态
+panel.qml             Qt Quick 控制面板
+get_token.py          首次发现设备并获取 token/key
+install.bat           创建虚拟环境并安装依赖
+setup.bat             首次配置入口
+run.bat               无控制台窗口启动
+icons/                界面图标
+fonts/                HarmonyOS Sans SC 子集字体
+docs/images/          README 截图与社交分享预览图
+test_pyside_panel.py  离屏渲染测试，不连接真实空调
 ```
 
-## 测试
+## 开发测试
 
 ```bat
 .venv\Scripts\python.exe test_pyside_panel.py
 ```
 
-用 `fake_ctrl.py` 里的假设备跑离屏渲染，校验 QML 零错误、状态字段齐全、拖拽逻辑正常，并导出 6 张截图。不需要真机。
+测试使用 `fake_ctrl.py` 中的模拟设备，检查 QML 错误、状态字段和拖拽逻辑，并导出界面截图，无需连接真实空调。
+
+## English
+
+**Midea Tray** is a Windows system-tray controller for Midea air conditioners. It uses the local M-Smart LAN protocol through `msmart-ng`, with a PySide6/QML interface inspired by the Midea Meiju app. No Home Assistant is required.
+
+### Features
+
+- Power, temperature, mode and fan-speed controls from the Windows tray
+- Vertical/horizontal swing and five-step airflow direction controls
+- Breeze-away, turbo, eco, display, sound and dry-clean controls where supported
+- Local daily energy estimation and automatic rediscovery across known subnets
+
+### Quick start
+
+1. Install Python 3.10+ on Windows 10/11.
+2. Clone this repository and run `install.bat`.
+3. Run `setup.bat` to discover the air conditioner. V3 devices require a one-time online token/key setup with a Midea Meiju account; the password is not saved.
+4. Run `run.bat` and left-click the tray icon.
+
+**Compatibility:** Tested with a Midea `KFR-35G/N8HE1II` using protocol V3 and a China-region Midea Meiju account. Other models and regions are unverified. Only one air conditioner is currently supported. Daily control is local after setup; smart-temperature and smart-light controls are disabled because the tested device ignored their LAN commands.
 
 ## 字体
 
-界面用 [HarmonyOS Sans SC](https://developer.harmonyos.com/cn/docs/design/font-0000001157868583)，华为免费公开的字体。仓库里那份做过子集化（7.88 MB → 0.90 MB），只保留界面用到的字符 + GB2312 一级常用字，改文案一般不会缺字。
+界面使用 [HarmonyOS Sans SC](https://developer.harmonyos.com/cn/docs/design/font-0000001157868583)。仓库中的字体经过子集化，仅保留界面字符与 GB2312 一级常用字。
 
 ## 致谢
 
-- [msmart-ng](https://github.com/mill1000/midea-msmart) — 协议实现的基础
-- [midea-local](https://github.com/georgezhao2010/midea_ac_lan) — 国服账号换 token 的接口
-- 界面参考「美的美居」App，版权归美的所有，这里仅为个人使用复刻
+- [msmart-ng](https://github.com/mill1000/midea-msmart)：M-Smart 协议基础实现
+- [midea-local](https://github.com/georgezhao2010/midea_ac_lan)：美的美居账号 token/key 获取接口
+- 界面参考「美的美居」App；相关界面与品牌权利归美的所有，本项目仅作个人学习与非官方实现
 
 ## License
 
-MIT
+[MIT](LICENSE)
